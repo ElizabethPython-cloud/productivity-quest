@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  {% include "_head.html" %}
+  <title>{{ 'Masuk' if mode == 'masuk' else 'Daftar' }} · Productivity Quest</title>
+</head>
+<body class="login-body" data-mode="{{ mode }}">
+  {% include "_scene.html" %}
+  <div class="gate only-dark" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+  <canvas id="trail" aria-hidden="true"></canvas>
+
+  <main class="login-wrap">
+    <header class="logo">
+      <div class="logo-small">PR<span>♡</span>DUCTIVITY</div>
+      <h1 class="logo-script" data-text="Quest">Quest</h1>
+      <div class="logo-sub"><span class="only-dark">[ SYSTEM ] ARISE · LEVEL UP YOUR REAL LIFE</span><span class="only-light">tumbuh pelan-pelan, mekar setiap hari</span></div>
+    </header>
+
+    <section class="login-card tilt-card" id="card">
+      <div class="window-title">
+        <span class="only-dark">SYSTEM · <span id="card-title">{{ 'IDENTIFIKASI' if mode == 'masuk' else 'REGISTRASI PLAYER' }}</span></span>
+        <span class="only-light" id="card-title-light">{{ 'Selamat datang kembali' if mode == 'masuk' else 'Mulai petualangan' }}</span>
+      </div>
+      <p class="sys-line" id="sys-line"></p>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab {% if mode == 'masuk' %}on{% endif %}" data-tab="masuk" data-sfx="soft">Masuk</button>
+        <button type="button" class="tab {% if mode == 'daftar' %}on{% endif %}" data-tab="daftar" data-sfx="soft">Daftar</button>
+        <span class="tab-glider"></span>
+      </div>
+
+      {% if error %}<p class="alert">⚠ {{ error }}</p>{% endif %}
+
+      <form method="post" action="{{ url_for('masuk') }}" class="auth-form {% if mode == 'masuk' %}show{% endif %}" id="form-masuk" data-delay="900" autocomplete="on">
+        <label class="field">
+          <span class="icon">◈</span>
+          <input name="username" value="{{ username if mode == 'masuk' else '' }}" placeholder=" " maxlength="20" autocomplete="username" autocapitalize="none" required>
+          <span class="float">Username</span>
+        </label>
+        <label class="field">
+          <span class="icon">⚿</span>
+          <input name="password" type="password" placeholder=" " autocomplete="current-password" required>
+          <span class="float">Password</span>
+          <button type="button" class="peek" aria-label="Lihat password" data-sfx="soft">👁</button>
+        </label>
+        <p class="caps hidden">⇪ Caps Lock menyala</p>
+        <button class="go" data-sfx="open"><span class="only-dark">BUKA GERBANG</span><span class="only-light">Masuk ke padang</span></button>
+      </form>
+
+      <form method="post" action="{{ url_for('daftar') }}" class="auth-form {% if mode == 'daftar' %}show{% endif %}" id="form-daftar" data-delay="900" autocomplete="on">
+        <label class="field">
+          <span class="icon">◈</span>
+          <input name="username" id="reg-user" value="{{ username if mode == 'daftar' else '' }}" placeholder=" " maxlength="20" autocomplete="username" autocapitalize="none" required>
+          <span class="float">Username</span>
+          <span class="check" id="user-check"></span>
+        </label>
+        <p class="hint" id="user-hint">3-20 karakter: huruf kecil, angka, atau garis bawah.</p>
+        <label class="field">
+          <span class="icon">⚿</span>
+          <input name="password" id="reg-pass" type="password" placeholder=" " minlength="6" autocomplete="new-password" required>
+          <span class="float">Password</span>
+          <button type="button" class="peek" aria-label="Lihat password" data-sfx="soft">👁</button>
+        </label>
+        <div class="strength"><i id="strength-bar"></i></div>
+        <p class="hint" id="strength-text">Minimal 6 karakter.</p>
+        <label class="field">
+          <span class="icon">⚿</span>
+          <input name="password2" id="reg-pass2" type="password" placeholder=" " minlength="6" autocomplete="new-password" required>
+          <span class="float">Ulangi password</span>
+          <span class="check" id="pass-check"></span>
+        </label>
+        <p class="caps hidden">⇪ Caps Lock menyala</p>
+        <button class="go" data-sfx="open"><span class="only-dark">BANGKITKAN PLAYER</span><span class="only-light">Tanam benih pertamamu</span></button>
+      </form>
+    </section>
+  </main>
+
+  <div class="gate-open" aria-hidden="true">
+    <div class="flash"></div>
+    <p><span class="only-dark">MEMBUKA GERBANG...</span><span class="only-light">angin membawamu masuk...</span></p>
+  </div>
+
+  <script src="{{ url_for('static', filename='sfx.js') }}"></script>
+  <script src="{{ url_for('static', filename='login.js') }}"></script>
+</body>
+</html>

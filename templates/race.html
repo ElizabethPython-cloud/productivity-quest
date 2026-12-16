@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+  {% include "_head.html" %}
+  <title>Gacha Ras · Productivity Quest</title>
+</head>
+<body class="race-body rarity-{{ player.race.RARITY|lower }}">
+  {% include "_scene.html" %}
+  <main class="race-wrap">
+    <section class="window race-intro">
+      <div class="window-title"><span class="only-dark">SYSTEM</span><span class="only-light">✿ Takdir ✿</span></div>
+      <p class="type-line t1"><span class="only-dark">[!] Player baru terdeteksi: <b>{{ player.name }}</b></span><span class="only-light">Selamat datang, <b>{{ player.name }}</b>.</span></p>
+      <p class="type-line t2">Pilih satu kartu untuk menentukan rasmu.</p>
+    </section>
+
+    <div class="race-cards" id="race-cards">
+      {% for i in range(3) %}
+      <button type="button" class="race-card" data-sfx="none" style="--i: {{ i }}">
+        <span class="rc-inner">
+          <span class="rc-back"><b>?</b></span>
+          <span class="rc-front">
+            <span class="rc-rarity">{{ player.race.RARITY }}</span>
+            <span class="rc-icon">{{ player.race.ICON }}</span>
+            <span class="rc-name">{{ player.race.NAME }}</span>
+          </span>
+        </span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <section class="window race-result" id="race-result">
+      <div class="window-title"><span class="only-dark">RAS DITETAPKAN</span><span class="only-light">Rasmu</span></div>
+      <h2><span class="chip rarity-{{ player.race.RARITY|lower }}">{{ player.race.RARITY }}</span> {{ player.race.ICON }} {{ player.race.NAME }}</h2>
+      <p>{{ player.race.description() }}</p>
+      <p class="small-note">Peluang mendapatkan ras ini: {{ '%.1f'|format(player.race.chance()) }}% · Ras hanya untuk seru-seruan dan tidak memengaruhi statistik.</p>
+      <a class="btn primary big block" href="{{ url_for('home') }}" data-sfx="open">Mulai Petualangan</a>
+      <details class="race-list">
+        <summary>Lihat semua ras</summary>
+        <ul>
+          {% for r in races %}<li><span>{{ r.ICON }} {{ r.NAME }}</span><b class="chip rarity-{{ r.RARITY|lower }}">{{ r.RARITY }}</b><em>{{ '%.1f'|format(r.chance()) }}%</em></li>{% endfor %}
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='sfx.js') }}"></script>
+  <script>
+    const cards = document.querySelectorAll(".race-card");
+    let picked = false;
+    cards.forEach(card => card.addEventListener("click", () => {
+      if (picked) return;
+      picked = true;
+      document.body.classList.add("picked");
+      card.classList.add("chosen");
+      cards.forEach(c => c !== card && c.classList.add("gone"));
+      if (window.SFX) SFX.play("gacha");
+      const rare = ["ssr", "ur"].some(r => document.body.classList.contains("rarity-" + r));
+      setTimeout(() => { card.classList.add("flip"); if (window.SFX) SFX.play(rare ? "levelup" : "reward"); }, 900);
+      setTimeout(() => document.getElementById("race-result").classList.add("show"), 1900);
+    }));
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+  {% include "_head.html" %}
+  <title>{% block title %}Productivity Quest{% endblock %}</title>
+</head>
+<body class="app-body">
+  {% include "_scene.html" %}
+
+  <div class="toast {% if not message %}hidden{% endif %}" id="toast" role="status">
+    <div class="toast-head"><span class="only-dark">[ NOTIFIKASI SISTEM ]</span><span class="only-light">✿ kabar dari angin ✿</span></div>
+    <div class="toast-body" id="toast-body">{{ message }}</div>
+  </div>
+
+  <nav class="nav">
+    <a class="nav-btn {% if view == 'home' %}active{% endif %}" href="{{ url_for('home') }}"><span>◈</span>Home</a>
+    <a class="nav-btn {% if view == 'statistik' %}active{% endif %}" href="{{ url_for('statistik') }}"><span>▤</span>Statistik</a>
+    <a class="nav-btn {% if view == 'fokus' %}active{% endif %}" href="{{ url_for('fokus') }}"><span>⏳</span>Fokus</a>
+    <a class="nav-btn nav-out" href="{{ url_for('keluar') }}" data-sfx="soft"><span>⏻</span>Keluar</a>
+  </nav>
+
+  <main class="app">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='sfx.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

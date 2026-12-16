@@ -1,0 +1,23 @@
+{# Latar belakang untuk kedua tema. CSS menampilkan yang sesuai tema aktif. #}
+<div class="scene scene-light" aria-hidden="true">
+  <div class="sky"></div>
+  <div class="sun"></div>
+  <div class="cloud k1"></div><div class="cloud k2"></div><div class="cloud k3"></div><div class="cloud k4"></div>
+  <div class="hills far"></div>
+  <div class="hills near"></div>
+  <div class="meadow"></div>
+  <div class="flowers">{% for i in range(110) %}{% set top = (i * 61.7) % 97 %}<i style="left: {{ (i * 37.3 + (i // 7) * 11) % 100 }}%; top: {{ top }}%; --s: {{ 3 + top * 0.1 }}px; --c: {{ ['#ffffff', '#ffd6e2', '#fff3b0', '#ffffff', '#f7b6d2', '#ffe680'][i % 6] }}"></i>{% endfor %}</div>
+  <div class="grass">{% for i in range(40) %}<i style="--x: {{ (i * 2.6) % 100 }}%; --h: {{ 18 + (i * 7) % 22 }}px; --d: {{ (i % 5) * 0.3 }}s"></i>{% endfor %}</div>
+  <div class="petals">{% for i in range(18) %}<i style="--y: {{ (i * 37) % 90 }}%; --d: {{ 7 + (i % 6) }}s; --delay: -{{ i * 1.1 }}s; --s: {{ 0.6 + (i % 4) * 0.2 }}"></i>{% endfor %}</div>
+</div>
+<div class="scene scene-dark" aria-hidden="true">
+  <div class="grid"></div>
+  <div class="prism p1"></div><div class="prism p2"></div>
+  <div class="particles">{% for i in range(24) %}<i style="--x: {{ (i * 37) % 100 }}%; --d: {{ 6 + (i % 8) }}s; --delay: -{{ i * 0.7 }}s"></i>{% endfor %}</div>
+  <div class="scanline"></div>
+</div>
+<div class="corner-tools">
+  <button type="button" class="tool" id="theme-toggle" data-sfx="soft" title="Ganti tema"></button>
+  <button type="button" class="tool" id="ambient-toggle" data-sfx="soft" title="Suara latar"></button>
+  <button type="button" class="tool" id="sound-toggle" data-sfx="soft" title="Efek suara"></button>
+</div>

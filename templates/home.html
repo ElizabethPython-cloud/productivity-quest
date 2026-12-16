@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Home · Productivity Quest{% endblock %}
+{% block content %}
+{% if welcome %}
+<div class="welcome" id="welcome">
+  <div class="welcome-window">
+    <div class="window-title"><span class="only-dark">✦ SYSTEM ✦</span><span class="only-light">✿</span></div>
+    <p class="wl w1"><span class="only-dark">Verifikasi identitas... <b>BERHASIL</b></span><span class="only-light">Angin menyampaikan salam...</span></p>
+    <p class="wl w2">{{ player.race.ICON }} {{ player.race.NAME }} · {{ title.icon }} {{ title.name }}</p>
+    <p class="wl w3">Welcome, Master</p>
+    <h2 class="wl w4">{{ player.name|upper }}</h2>
+    <p class="wl w5">Level {{ player.level }}</p>
+    <p class="skip">ketuk untuk lanjut</p>
+  </div>
+</div>
+{% endif %}
+
+<section class="window hero" id="status">
+  <div class="window-title"><span class="only-dark">STATUS</span><span class="only-light">Profil Petualang</span></div>
+
+  <div class="hero-level">
+    <svg viewBox="0 0 120 120" class="level-ring">
+      <circle cx="60" cy="60" r="52" class="ring-bg"/>
+      <circle cx="60" cy="60" r="52" class="ring-fg" style="stroke-dashoffset: {{ (326.7 * (1 - player.level_progress()))|round(1) }}"/>
+    </svg>
+    <div class="level-center">
+      <small>LEVEL</small>
+      <strong id="hdr-level">{{ player.level }}</strong>
+    </div>
+  </div>
+
+  <dl class="hero-info">
+    <div class="row"><dt>NAMA</dt><dd class="hero-name">{{ player.name }}</dd></div>
+    <div class="row"><dt>RAS</dt><dd><span class="chip rarity-{{ player.race.RARITY|lower }}">{{ player.race.ICON }} {{ player.race.NAME }} <b>{{ player.race.RARITY }}</b></span></dd></div>
+    <div class="row"><dt>GELAR</dt><dd><span class="chip title-chip">{{ title.icon }} {{ title.role }} <b class="rank rank-{{ title.rank|lower }}">{{ title.rank }}</b></span></dd></div>
+    <div class="row"><dt>COIN</dt><dd class="coin">🪙 <span id="hdr-gold">{{ player.gold|dots }}</span></dd></div>
+  </dl>
+
+  <div class="hero-stats">
+    {% for name, stat in player.stats.items() %}
+    <a class="mini-stat" href="{{ url_for('statistik') }}" style="--c: {{ stat_style[name][1] }}">
+      <span>{{ stat_style[name][0] }}</span>
+      <b><span class="long">{{ name }}</span><span class="short">{{ name[:3]|upper }}</span></b>
+      <em>Lv {{ stat.level }}</em>
+      <i class="mini-bar"><i style="width: {{ (stat.progress() * 100)|round(1) }}%"></i></i>
+    </a>
+    {% endfor %}
+  </div>
+  <p class="hero-note">Level = total level atribut − 2 · <span class="greet">{{ player.race.greeting(player.name) }}</span></p>
+</section>
+
+<section class="window">
+  <div class="window-title"><span class="only-dark">QUEST BARU</span><span class="only-light">Tanam quest baru</span></div>
+  <form method="post" action="{{ url_for('tambah_quest') }}" class="quest-form">
+    <label class="field">
+      <span class="icon">✎</span>
+      <input name="title" maxlength="60" placeholder=" " required>
+      <span class="float">Contoh: Belajar PBO 1 jam</span>
+    </label>
+    <div class="chips">
+      {% for kind, info in task_info.items() %}
+      <label class="chip-pick pick-{{ kind }}">
+        <input type="radio" name="kind" value="{{ kind }}" {% if kind == 'study' %}checked{% endif %}>
+        <span>{{ info.label }}<small>+{{ info.xp }} {{ info.stat }}</small></span>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn primary" data-sfx="coin">+ Tambah Quest</button>
+  </form>
+</section>
+
+<section class="window">
+  <div class="window-title"><span class="only-dark">DAFTAR QUEST</span><span class="only-light">Quest hari ini</span></div>
+  <div class="task-list">
+    {% for i, task in tasks %}
+    <div class="task tag-{{ task.KIND }} {% if task.done %}done{% endif %}">
+      <div class="task-main">
+        <span class="tag">{{ task.label() }}</span>
+        <b>{{ task.title }}</b>
+        <small>+{{ task.xp }} EXP {{ task.stat_name() }} · +{{ task.gold }} coin</small>
+      </div>
+      {% if task.done %}
+        <span class="done-mark">CLEAR</span>
+      {% else %}
+        <form method="post" action="{{ url_for('selesai_quest', i=i) }}"><button class="btn primary small" data-sfx="success">Selesai</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('hapus_quest', i=i) }}"><button class="icon-btn" title="Hapus quest" data-sfx="soft">✕</button></form>
+    </div>
+    {% else %}
+    <p class="empty">Belum ada quest. Tambahkan satu di atas.</p>
+    {% endfor %}
+  </div>
+  {% if tasks %}
+  <form method="post" action="{{ url_for('bersihkan_quest') }}" class="clear-form"><button class="btn ghost small" data-sfx="soft">Bersihkan quest yang selesai</button></form>
+  {% endif %}
+</section>
+{% endblock %}

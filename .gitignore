@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+quest_system.db
+_versi_lama/
+.env
