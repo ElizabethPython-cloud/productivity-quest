@@ -21,3 +21,15 @@ SECRET_KEY = "ganti-dengan-kalimat-rahasia-productivity-quest-2026"
 
 # True  -> aplikasi bisa dibuka dari HP/laptop lain yang terhubung ke WiFi yang sama.
 SHARE_ON_WIFI = True
+
+# ---------------------------------------------------------------------
+# Pengaturan rahasia untuk server (password database, SECRET_KEY) ditaruh di
+# file config_local.py. File itu TIDAK ikut ke GitHub (lihat .gitignore).
+# Isinya cukup menimpa nilai di atas, contoh:
+#   MYSQL = {"host": "localhost", "port": 3306, "user": "...", "password": "...", "database": "..."}
+#   SECRET_KEY = "kalimat-acak-panjang-buatanmu"
+#   SHARE_ON_WIFI = False
+try:
+    from config_local import *  # noqa: F401,F403
+except ImportError:
+    pass

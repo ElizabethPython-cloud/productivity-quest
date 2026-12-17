@@ -3,3 +3,4 @@ __pycache__/
 quest_system.db
 _versi_lama/
 .env
+config_local.py
