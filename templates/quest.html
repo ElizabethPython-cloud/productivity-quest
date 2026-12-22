@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Quest{% endblock %}
+
+{% block content %}
+{% call ui.window("QUEST", "h1") %}
+  <p class="center muted">{% if tasks %}Sisa {{ quests_left }} dari {{ tasks|length }} quest{% else %}Belum ada quest. Tulis yang pertama di bawah.{% endif %}</p>
+
+  <ul class="quests">
+    {% for i, task in tasks %}
+    <li>
+      {{ ui.task_icon(task.KIND) }}
+      <div class="quest-text"><b>{{ task.title }}</b><small>+{{ task.xp }} {{ task.stat_name() }}, +{{ task.gold }} coin</small></div>
+      {% if task.done %}
+      <span class="done"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 9l5 5 9-10"/></svg>Tuntas</span>
+      {% else %}
+      <form method="post" action="{{ url_for('selesai_quest', i=i) }}"><button class="btn" data-sfx="done">Selesai</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('hapus_quest', i=i) }}"><button class="remove" aria-label="Hapus quest {{ task.title }}" title="Hapus quest"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14"/></svg></button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if tasks|length > quests_left %}
+  <form method="post" action="{{ url_for('bersihkan_quest') }}" class="center"><button class="link">Bersihkan quest yang tuntas</button></form>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('tambah_quest') }}" class="add-quest line">
+    <label for="title">Tambah quest</label>
+    <div class="add-row"><div class="field"><input id="title" name="title" maxlength="60" autocomplete="off" placeholder="Contoh: Belajar PBO 1 jam"></div><button class="btn strong" data-sfx="add">Tambah</button></div>
+    <div class="kinds">
+      {% for kind, info in task_info.items() %}
+      <label><input type="radio" name="kind" value="{{ kind }}" {% if kind == "study" %}checked{% endif %}><span class="{{ stat_style[info.stat].css }}">{{ info.label }}</span></label>
+      {% endfor %}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}

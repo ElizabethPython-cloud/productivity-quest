@@ -1,0 +1,67 @@
+{# Potongan tampilan yang dipakai berulang. Pakai: {% import "_ui.html" as ui %} #}
+
+{# ---- garis cahaya di atas dan bawah jendela ---- #}
+{% macro rail(where) %}<div class="rail {{ where }}" aria-hidden="true"><i></i><svg class="twinkle" viewBox="0 0 34 34"><path d="M17 0L19.2 14.8 34 17 19.2 19.2 17 34 14.8 19.2 0 17 14.8 14.8Z"/></svg></div>{% endmacro %}
+
+{# ---- jendela System: {% call ui.window("STATUS") %} isi {% endcall %} ---- #}
+{% macro window(title, tag="h2", size="") %}
+<section class="window {{ size }}" aria-label="{{ title }}">
+  {{ rail("top") }}
+  <div class="window-body"><{{ tag }} class="window-title">{{ title }}</{{ tag }}>{{ caller() }}</div>
+  {{ rail("bottom") }}
+</section>
+{% endmacro %}
+
+{# ---- jendela yang muncul di atas halaman ---- #}
+{% macro popup(id, title, size="", open=false) %}
+{% set content = caller() %}
+<div class="veil" id="{{ id }}" role="dialog" aria-modal="true" aria-label="{{ title }}" {% if not open %}hidden{% endif %}><div class="veil-in">
+  {% call window(title, "h2", size) %}{{ content }}{% endcall %}
+</div></div>
+{% endmacro %}
+
+{% macro toast(title="", text="", gain="", show=false) %}
+<div class="toast-place" role="status"><div class="toast" id="toast" {% if not show %}hidden{% endif %}>
+  {{ rail("top") }}
+  <div class="toast-body"><b>{{ title }}</b><span>{{ text }}</span><em>{{ gain }}</em></div>
+  {{ rail("bottom") }}
+</div></div>
+{% endmacro %}
+
+{# ---- bar EXP dan ikon ---- #}
+{% macro bar(percent, css) %}<div class="bar {{ css }}"><i style="width: {{ percent|round(1) }}%"></i></div>{% endmacro %}
+{% macro gem(css) %}<svg class="gem {{ css }}" aria-hidden="true" viewBox="0 0 12 16"><path d="M6 0l6 8-6 8-6-8z"/></svg>{% endmacro %}
+{% macro star() %}<svg class="star" aria-hidden="true" viewBox="0 0 34 34"><path d="M17 0L19.2 14.8 34 17 19.2 19.2 17 34 14.8 19.2 0 17 14.8 14.8Z"/></svg>{% endmacro %}
+
+{% macro task_icon(kind) %}<svg class="task-icon {{ kind }}" aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23"/>
+{%- if kind == "workout" %}<path d="M34 10L38 14 21 31 17 27Z" fill="currentColor"/><path d="M12 24L24 36M16 32L10 38" stroke="currentColor" stroke-width="3.5" fill="none"/>
+{%- elif kind == "study" %}<path d="M24 8L34 20 24 40 14 20Z" fill="currentColor"/><path d="M24 8L28 20 24 40 20 20Z" fill="#ffffff"/>
+{%- else %}<path d="M25 8C28 17 36 20 35 29 34 36 29 40 24 40 18 40 13 36 13 30 13 24 18 22 18 16 22 18 23 21 23 24 26 20 26 14 25 8Z" fill="currentColor"/>{% endif %}</svg>{% endmacro %}
+
+{# ---- lingkaran besar: ring(label, [(jari-jari, warna, persen), ...]) ---- #}
+{% macro ring(label, tracks) %}
+<svg class="ring" role="img" aria-label="{{ label }}" viewBox="0 0 600 600">
+  <defs>
+    <radialGradient id="halo"><stop offset="0" stop-color="#6f84ff" stop-opacity=".7"/><stop offset=".55" stop-color="#3346b8" stop-opacity=".4"/><stop offset="1" stop-color="#2a3a9c" stop-opacity="0"/></radialGradient>
+    <filter id="bloom" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="neon" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <circle cx="300" cy="300" r="190" fill="url(#halo)" opacity=".55"/>
+  <circle class="ring-edge" cx="300" cy="300" r="284"/><g class="spin"><circle cx="300" cy="16" r="5" fill="#f5f7ff"/></g>
+  {% for r, css, percent in tracks %}
+  <g class="track {{ css }}"><circle class="track-bg" cx="300" cy="300" r="{{ r }}"/>
+  {% for part in ("glow", "line") %}<circle class="track-{{ part }}" cx="300" cy="300" r="{{ r }}" pathLength="100" stroke-dasharray="{{ [percent, 0.01]|max|round(2) }} 100" transform="rotate(-90 300 300)"/>{% endfor %}</g>
+  {% endfor %}
+  {{ caller() }}
+</svg>
+{% endmacro %}
+
+{# ---- kristal ras; warnanya mengikuti ras lewat class di style.css ---- #}
+{% macro crystal_shape() %}<path d="M300 150L268 268 300 312Z" fill="#eef1ff" opacity="1"/><path d="M300 150L332 268 300 312Z" fill="#b9c5ff" opacity="1"/><path d="M268 268L300 430 300 312Z" fill="#8fa1ff" opacity="1"/><path d="M332 268L300 430 300 312Z" fill="#5569e0" opacity="1"/><path d="M300 206L286 270 300 296 314 270Z" fill="#ffffff" opacity="1"/>{% endmacro %}
+{% macro crystal(race) %}<svg class="crystal race-{{ race }}" aria-hidden="true" viewBox="250 130 100 320"><g class="float">{{ crystal_shape() }}</g></svg>{% endmacro %}
+
+{% macro compass(id="glow") %}<svg class="compass" aria-hidden="true" viewBox="0 0 200 200"><defs><filter id="{{ id }}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<path d="M100 -60V10M-60 100H20M180 100H260" stroke="#8c9cff" stroke-width="1" opacity=".8"/><circle cx="100" cy="100" r="54" fill="none" stroke="#a9b6ff" stroke-width="1.5"/><g class="turn"><circle cx="100" cy="100" r="46" fill="none" stroke="#7f90f5" stroke-width="1.5" stroke-dasharray="2 5"/><circle cx="100" cy="46" r="3" fill="#ffffff"/><circle cx="100" cy="154" r="2" fill="#ffffff"/></g><path d="M56 56L144 144M144 56L56 144" stroke="#a9b6ff" stroke-width="1.2"/>
+<path d="M100 6L114 86 180 100 114 114 100 194 86 114 20 100 86 86Z" fill="#8ea2ff" filter="url(#{{ id }})" opacity=".9"/>
+<path d="M100 100L72 72 88 92Z" fill="#5a6fe0"/><path d="M100 100L72 72 92 88Z" fill="#b9c5ff"/><path d="M100 100L128 72 108 88Z" fill="#8c9dfa"/><path d="M100 100L128 72 112 92Z" fill="#5367d8"/><path d="M100 100L128 128 112 108Z" fill="#5a6fe0"/><path d="M100 100L128 128 108 112Z" fill="#3f52c0"/><path d="M100 100L72 128 92 112Z" fill="#4457c8"/><path d="M100 100L72 128 88 108Z" fill="#8c9dfa"/>
+<path d="M100 100L86 86 100 6Z" fill="#ffffff"/><path d="M100 100L114 86 100 6Z" fill="#8fa1ff"/><path d="M100 100L114 86 180 100Z" fill="#dfe6ff"/><path d="M100 100L114 114 180 100Z" fill="#5d72ea"/><path d="M100 100L86 114 100 194Z" fill="#c9d3ff"/><path d="M100 100L114 114 100 194Z" fill="#5569e0"/><path d="M100 100L86 86 20 100Z" fill="#eef1ff"/><path d="M100 100L86 114 20 100Z" fill="#7588f2"/></svg>{% endmacro %}

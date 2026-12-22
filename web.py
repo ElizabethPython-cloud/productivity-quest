@@ -12,6 +12,7 @@ Jalankan:  python web.py   (browser akan terbuka otomatis)
 import os
 import threading
 import webbrowser
+from datetime import date, timedelta
 
 from flask import Flask, render_template, request, redirect, url_for, jsonify, session, g
 
@@ -22,16 +23,17 @@ from models import STAT_NAMES, TASK_TYPES, RACE_TYPES, FocusSession, TitleSystem
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-STAT_STYLE = {                      # ikon, warna, keterangan
-    "Power": ("⚔️", "#ff7a8f", "Naik dari quest olahraga"),
-    "Intelligence": ("📘", "#6cc8ff", "Naik dari quest belajar"),
-    "Willpower": ("🔥", "#ffc35c", "Naik dari kebiasaan & sesi fokus"),
+STAT_STYLE = {                      # warna di style.css, dan kegiatan yang menaikkannya
+    "Power": {"css": "power", "activity": "olahraga"},
+    "Intelligence": {"css": "intelligence", "activity": "belajar"},
+    "Willpower": {"css": "willpower", "activity": "menjaga kebiasaan dan fokus"},
 }
 TASK_INFO = {kind: {"label": cls("").label(), "xp": cls.DEFAULT_XP, "stat": cls("").stat_name()}
              for kind, cls in TASK_TYPES.items()}
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
+app.permanent_session_lifetime = timedelta(days=30)      # dipakai kalau "Ingat aku" dicentang
 
 db = open_database(BASE_DIR)
 auth = AuthService(db)
@@ -47,12 +49,34 @@ def dots(number):
 app.add_template_filter(dots, "dots")
 
 
-def say(message):
-    session["message"] = message
+def say(title, text, gain=""):
+    """Siapkan notifikasi System untuk halaman berikutnya."""
+    session["notice"] = {"title": title, "text": text, "gain": gain}
 
 
 def page(template, **context):
-    return render_template(template, message=session.pop("message", ""), **context)
+    return render_template(template, notice=session.pop("notice", None),
+                           level_up=session.pop("level_up", None), **context)
+
+
+def exp_today(player):
+    """EXP yang didapat tiap atribut hari ini, contoh {"Power": 30, ...}."""
+    totals = {name: 0 for name in STAT_NAMES}
+    for entry in player.activity:
+        if entry.when.date() == date.today():
+            totals[entry.stat_name] += entry.xp
+    return totals
+
+
+def radar_path(player):
+    """Titik-titik segitiga pada grafik Status (atas, kanan, kiri)."""
+    scale = max(5, max(stat.level for stat in player.stats.values()) + 1)
+    points = []
+    for name, (dx, dy) in zip(STAT_NAMES, ((0, -100), (86.6, 50), (-86.6, 50))):
+        stat = player.stats[name]
+        far = (stat.level + stat.progress()) / scale
+        points.append(f"{150 + dx * far:.1f} {140 + dy * far:.1f}")
+    return "M" + "L".join(points) + "Z"
 
 
 def save():
@@ -85,6 +109,7 @@ def shared_context():
         "title": titles.evaluate(p) if p else None,
         "view": request.endpoint,
         "stat_style": STAT_STYLE,
+        "world": config.WORLD_NAME,
     }
 
 
@@ -99,11 +124,12 @@ def masuk():
         user, message = auth.login(request.form.get("username"), request.form.get("password"))
         if user:
             session.clear()
+            session.permanent = request.form.get("remember") == "1"
             session.update(user_id=user.id, username=user.username, welcome=True)
-            return redirect(url_for("home"))
+            return redirect(url_for("status"))
         return login_page("masuk", message, request.form.get("username", ""))
     if "user_id" in session:
-        return redirect(url_for("home"))
+        return redirect(url_for("status"))
     return login_page("masuk")
 
 
@@ -136,17 +162,29 @@ def keluar():
 @app.route("/ras")
 def ras():
     if not session.pop("reveal_race", False):
-        return redirect(url_for("home"))
-    session["welcome"] = True
+        return redirect(url_for("status"))
     return render_template("race.html", player=g.player, races=[cls() for cls in RACE_TYPES.values()])
 
 
-# ---------- home: profil + quest ----------
+# ---------- status: profil, atribut, gelar, riwayat ----------
 @app.route("/")
-def home():
+def status():
+    p = g.player
+    days = p.activity_by_day(30)
+    return page("status.html", welcome=session.pop("welcome", False),
+                quests_left=sum(1 for t in p.tasks if not t.done),
+                today=exp_today(p), radar=radar_path(p),
+                days=days, busiest=max(c for _, c in days) or 1, streak=p.streak(),
+                ranks=TitleSystem.RANK_LIMITS[::-1])
+
+
+# ---------- quest ----------
+@app.route("/quest")
+def quest():
     tasks = list(enumerate(g.player.tasks))
     tasks.reverse()                                  # quest terbaru di atas
-    return page("home.html", tasks=tasks, task_info=TASK_INFO, welcome=session.pop("welcome", False))
+    return page("quest.html", tasks=tasks, task_info=TASK_INFO,
+                quests_left=sum(1 for _, t in tasks if not t.done))
 
 
 @app.post("/quest/tambah")
@@ -154,20 +192,30 @@ def tambah_quest():
     title = request.form.get("title", "").strip()[:60]
     kind = request.form.get("kind", "study")
     if not title:
-        say("Tulis nama quest-nya dulu.")
+        say("PERINGATAN", "Tulis nama quest-nya dulu.")
     elif kind in TASK_TYPES:
-        g.player.add_task(TASK_TYPES[kind](title))
+        task = TASK_TYPES[kind](title)
+        g.player.add_task(task)
         save()
-        say(f"Quest baru: {title}")
-    return redirect(url_for("home"))
+        say("QUEST BARU", title, f"+{task.xp} EXP {task.stat_name()} kalau tuntas")
+    return redirect(url_for("quest"))
 
 
 @app.post("/quest/<int:i>/selesai")
 def selesai_quest(i):
-    if 0 <= i < len(g.player.tasks):
-        say(g.player.tasks[i].complete(g.player))
+    if 0 <= i < len(g.player.tasks) and not g.player.tasks[i].done:
+        task = g.player.tasks[i]
+        stat = g.player.stats[task.stat_name()]
+        level_before = stat.level
+        task.complete(g.player)
         save()
-    return redirect(url_for("home"))
+        gain = f"+{task.xp} EXP {stat.name}, +{task.gold} coin"
+        if stat.level > level_before:
+            session["level_up"] = {"name": stat.name, "from": level_before, "to": stat.level,
+                                   "source": f"{task.title} tuntas", "gain": gain}
+        else:
+            say("QUEST SELESAI", task.title, gain)
+    return redirect(url_for("quest"))
 
 
 @app.post("/quest/<int:i>/hapus")
@@ -175,24 +223,15 @@ def hapus_quest(i):
     if 0 <= i < len(g.player.tasks):
         g.player.remove_task(g.player.tasks[i])
         save()
-    return redirect(url_for("home"))
+    return redirect(url_for("quest"))
 
 
 @app.post("/quest/bersihkan")
 def bersihkan_quest():
     removed = g.player.clear_done_tasks()
     save()
-    say(f"{removed} quest selesai dibersihkan." if removed else "Belum ada quest yang selesai.")
-    return redirect(url_for("home"))
-
-
-# ---------- statistik ----------
-@app.route("/statistik")
-def statistik():
-    p = g.player
-    days = p.activity_by_day(30)
-    return page("stats.html", days=days, busiest=max(c for _, c in days) or 1,
-                streak=p.streak(), ranks=TitleSystem.RANK_LIMITS[::-1], stat_names=STAT_NAMES)
+    say("QUEST", f"{removed} quest selesai dibersihkan." if removed else "Belum ada quest yang selesai.")
+    return redirect(url_for("quest"))
 
 
 # ---------- fokus (pomodoro) ----------
@@ -215,10 +254,14 @@ def atur_fokus():
 @app.post("/api/pomodoro")
 def pomodoro_selesai():
     p = g.player
-    message = FocusSession(p.focus_minutes).finish(p)
+    session_done = FocusSession(p.focus_minutes)
+    stat = p.stats["Willpower"]
+    level_before = stat.level
+    session_done.finish(p)
     save()
-    return jsonify({"message": message, "level": p.level, "gold": dots(p.gold),
-                    "progress": round(p.level_progress() * 100, 1), "pomodoros": p.pomodoros})
+    return jsonify({"minutes": p.focus_minutes, "xp": session_done.xp(), "gold": session_done.gold(),
+                    "pomodoros": p.pomodoros, "stat": stat.name,
+                    "level_before": level_before, "level": stat.level})
 
 
 def local_ip():

@@ -16,6 +16,9 @@ MYSQL = {
     "database": "quest_system",
 }
 
+# Nama dunia yang tampil di halaman masuk dan pojok kiri atas. Ganti di sini saja kalau berubah.
+WORLD_NAME = "Elysiora"
+
 # Kunci rahasia untuk sesi login. Ganti dengan kalimat acak milikmu sendiri sebelum dionline-kan.
 SECRET_KEY = "ganti-dengan-kalimat-rahasia-productivity-quest-2026"
 

@@ -1,86 +1,75 @@
+{% import "_ui.html" as ui %}
 <!doctype html>
 <html lang="id">
 <head>
   {% include "_head.html" %}
-  <title>{{ 'Masuk' if mode == 'masuk' else 'Daftar' }} · Productivity Quest</title>
+  <title>{{ "Masuk" if mode == "masuk" else "Daftar" }} · Productivity Quest</title>
+  <script>
+    /* pembuka cukup muncul sekali tiap kali web dibuka, dan tidak saat login gagal */
+    try { if (!{{ (error != "")|tojson }} && !sessionStorage.getItem("pq-opened")) document.documentElement.classList.add("closed"); } catch (e) {}
+  </script>
 </head>
-<body class="login-body" data-mode="{{ mode }}">
+<body class="dawn-sky">
   {% include "_scene.html" %}
-  <div class="gate only-dark" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-  <canvas id="trail" aria-hidden="true"></canvas>
 
-  <main class="login-wrap">
-    <header class="logo">
-      <div class="logo-small">PR<span>♡</span>DUCTIVITY</div>
-      <h1 class="logo-script" data-text="Quest">Quest</h1>
-      <div class="logo-sub"><span class="only-dark">[ SYSTEM ] ARISE · LEVEL UP YOUR REAL LIFE</span><span class="only-light">tumbuh pelan-pelan, mekar setiap hari</span></div>
-    </header>
+  {% macro field(form, name, label, icon, type="text", auto="off", value="") %}
+  <div class="field with-icon">
+    <svg class="field-icon" aria-hidden="true" viewBox="0 0 26 26"><path d="{{ icon }}"/></svg>
+    <input name="{{ name }}" type="{{ type }}" aria-label="{{ label }}" placeholder="{{ label }}" value="{{ value }}" autocomplete="{{ auto }}" autocapitalize="none" spellcheck="false" {% if name == "username" %}maxlength="20"{% endif %} required>
+    {% if type == "password" and name == "password" %}<button type="button" class="peek" aria-label="Lihat password" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 26 26"><path d="M2 13s4-6.5 11-6.5S24 13 24 13s-4 6.5-11 6.5S2 13 2 13zM13 9.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4"/><path class="slash" d="M4 23L22 3"/></svg></button>{% endif %}
+  </div>
+  {% endmacro %}
+  {% set user_icon = "M13 3.5a5 5 0 1 0 0 10a5 5 0 1 0 0-10M3.5 23c.6-5 4-7.5 9.5-7.5s8.9 2.5 9.5 7.5z" %}
+  {% set lock_icon = "M6 11h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM8 11V8a5 5 0 0 1 10 0v3M13 15.5v3" %}
 
-    <section class="login-card tilt-card" id="card">
-      <div class="window-title">
-        <span class="only-dark">SYSTEM · <span id="card-title">{{ 'IDENTIFIKASI' if mode == 'masuk' else 'REGISTRASI PLAYER' }}</span></span>
-        <span class="only-light" id="card-title-light">{{ 'Selamat datang kembali' if mode == 'masuk' else 'Mulai petualangan' }}</span>
+  <main class="login" id="login" data-mode="{{ mode }}">
+    {{ ui.compass() }}
+    <h1 class="world">{{ world }}</h1>
+    <div class="panel"><div>
+      <div class="tabs">
+        <button type="button" data-tab="masuk" aria-pressed="{{ 'true' if mode == 'masuk' else 'false' }}">Masuk</button>
+        <button type="button" data-tab="daftar" aria-pressed="{{ 'true' if mode == 'daftar' else 'false' }}">Daftar</button>
       </div>
-      <p class="sys-line" id="sys-line"></p>
+      {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab {% if mode == 'masuk' %}on{% endif %}" data-tab="masuk" data-sfx="soft">Masuk</button>
-        <button type="button" class="tab {% if mode == 'daftar' %}on{% endif %}" data-tab="daftar" data-sfx="soft">Daftar</button>
-        <span class="tab-glider"></span>
-      </div>
-
-      {% if error %}<p class="alert">⚠ {{ error }}</p>{% endif %}
-
-      <form method="post" action="{{ url_for('masuk') }}" class="auth-form {% if mode == 'masuk' %}show{% endif %}" id="form-masuk" data-delay="900" autocomplete="on">
-        <label class="field">
-          <span class="icon">◈</span>
-          <input name="username" value="{{ username if mode == 'masuk' else '' }}" placeholder=" " maxlength="20" autocomplete="username" autocapitalize="none" required>
-          <span class="float">Username</span>
-        </label>
-        <label class="field">
-          <span class="icon">⚿</span>
-          <input name="password" type="password" placeholder=" " autocomplete="current-password" required>
-          <span class="float">Password</span>
-          <button type="button" class="peek" aria-label="Lihat password" data-sfx="soft">👁</button>
-        </label>
-        <p class="caps hidden">⇪ Caps Lock menyala</p>
-        <button class="go" data-sfx="open"><span class="only-dark">BUKA GERBANG</span><span class="only-light">Masuk ke padang</span></button>
+      <form method="post" action="{{ url_for('masuk') }}" data-form="masuk" {% if mode != "masuk" %}hidden{% endif %}>
+        {{ field("masuk", "username", "Username", user_icon, "text", "username", username if mode == "masuk" else "") }}
+        {{ field("masuk", "password", "Password", lock_icon, "password", "current-password") }}
+        <label class="remember"><input type="checkbox" name="remember" value="1">Ingat aku</label>
+        <button class="hex"><span>Masuk</span></button>
       </form>
 
-      <form method="post" action="{{ url_for('daftar') }}" class="auth-form {% if mode == 'daftar' %}show{% endif %}" id="form-daftar" data-delay="900" autocomplete="on">
-        <label class="field">
-          <span class="icon">◈</span>
-          <input name="username" id="reg-user" value="{{ username if mode == 'daftar' else '' }}" placeholder=" " maxlength="20" autocomplete="username" autocapitalize="none" required>
-          <span class="float">Username</span>
-          <span class="check" id="user-check"></span>
-        </label>
-        <p class="hint" id="user-hint">3-20 karakter: huruf kecil, angka, atau garis bawah.</p>
-        <label class="field">
-          <span class="icon">⚿</span>
-          <input name="password" id="reg-pass" type="password" placeholder=" " minlength="6" autocomplete="new-password" required>
-          <span class="float">Password</span>
-          <button type="button" class="peek" aria-label="Lihat password" data-sfx="soft">👁</button>
-        </label>
-        <div class="strength"><i id="strength-bar"></i></div>
-        <p class="hint" id="strength-text">Minimal 6 karakter.</p>
-        <label class="field">
-          <span class="icon">⚿</span>
-          <input name="password2" id="reg-pass2" type="password" placeholder=" " minlength="6" autocomplete="new-password" required>
-          <span class="float">Ulangi password</span>
-          <span class="check" id="pass-check"></span>
-        </label>
-        <p class="caps hidden">⇪ Caps Lock menyala</p>
-        <button class="go" data-sfx="open"><span class="only-dark">BANGKITKAN PLAYER</span><span class="only-light">Tanam benih pertamamu</span></button>
+      <form method="post" action="{{ url_for('daftar') }}" data-form="daftar" {% if mode != "daftar" %}hidden{% endif %}>
+        {{ field("daftar", "username", "Username", user_icon, "text", "username", username if mode == "daftar" else "") }}
+        <p class="hint" id="user-hint" role="status">3-20 karakter: huruf kecil, angka, atau garis bawah.</p>
+        {{ field("daftar", "password", "Password, minimal 6 karakter", lock_icon, "password", "new-password") }}
+        {{ field("daftar", "password2", "Ulangi password", lock_icon, "password", "new-password") }}
+        <button class="hex"><span>Daftar</span></button>
       </form>
-    </section>
+    </div></div>
+    <button type="button" class="replay" id="replay" data-sfx="none">Putar ulang pembuka</button>
   </main>
 
-  <div class="gate-open" aria-hidden="true">
-    <div class="flash"></div>
-    <p><span class="only-dark">MEMBUKA GERBANG...</span><span class="only-light">angin membawamu masuk...</span></p>
+  <div class="gate" id="gate">
+    {% call ui.window("SYSTEM", "h2", "small") %}
+    <div class="center">
+      <p class="lead">Kamu terpilih menjadi <b>Player</b>.<br>Masuki dunia {{ world }}?</p>
+      <button type="button" class="ok" id="enter" data-sfx="none">Terima</button>
+    </div>
+    {% endcall %}
   </div>
 
+  <div class="intro" id="intro" hidden>
+    <div class="dive">
+      <div class="born">{{ ui.compass("glow-intro") }}</div>
+      <p class="intro-name" aria-label="{{ world }}">{% for letter in world %}<span aria-hidden="true" style="animation-delay: {{ 1.5 + loop.index0 * 0.13 }}s">{{ letter if letter != " " else "&nbsp;"|safe }}</span>{% endfor %}</p>
+    </div>
+    <button type="button" class="replay" id="skip-intro" data-sfx="none">Lewati</button>
+  </div>
+  <div class="sound-corner">{% include "_sound.html" %}</div>
+
   <script src="{{ url_for('static', filename='sfx.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script src="{{ url_for('static', filename='login.js') }}"></script>
 </body>
 </html>

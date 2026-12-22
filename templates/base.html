@@ -1,29 +1,53 @@
+{% import "_ui.html" as ui %}
 <!doctype html>
 <html lang="id">
 <head>
   {% include "_head.html" %}
-  <title>{% block title %}Productivity Quest{% endblock %}</title>
+  <script>
+    /* jendela hanya beranimasi saat pindah halaman, bukan tiap kali menekan tombol di halaman yang sama */
+    try {
+      if (sessionStorage.getItem("pq-page") === location.pathname) document.documentElement.classList.add("still");
+      sessionStorage.setItem("pq-page", location.pathname);
+    } catch (e) {}
+  </script>
+  <title>{% block title %}{% endblock %} · Productivity Quest</title>
 </head>
-<body class="app-body">
+<body>
   {% include "_scene.html" %}
 
-  <div class="toast {% if not message %}hidden{% endif %}" id="toast" role="status">
-    <div class="toast-head"><span class="only-dark">[ NOTIFIKASI SISTEM ]</span><span class="only-light">✿ kabar dari angin ✿</span></div>
-    <div class="toast-body" id="toast-body">{{ message }}</div>
-  </div>
+  <header class="topbar">
+    <div class="brand">{{ ui.star() }}{{ world }}</div>
+    <div class="topbar-right">{% include "_sound.html" %}<a href="{{ url_for('keluar') }}">Keluar</a></div>
+  </header>
 
-  <nav class="nav">
-    <a class="nav-btn {% if view == 'home' %}active{% endif %}" href="{{ url_for('home') }}"><span>◈</span>Home</a>
-    <a class="nav-btn {% if view == 'statistik' %}active{% endif %}" href="{{ url_for('statistik') }}"><span>▤</span>Statistik</a>
-    <a class="nav-btn {% if view == 'fokus' %}active{% endif %}" href="{{ url_for('fokus') }}"><span>⏳</span>Fokus</a>
-    <a class="nav-btn nav-out" href="{{ url_for('keluar') }}" data-sfx="soft"><span>⏻</span>Keluar</a>
+  <main class="app">{% block content %}{% endblock %}</main>
+
+  {% set pages = [
+    ("quest", "Quest", "M19 3L21 5 11 15 9 13ZM6 12L12 18M8 16L3 21"),
+    ("status", "Status", "M12 2L18 10 12 22 6 10ZM6 10H18"),
+    ("fokus", "Fokus", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7V12L15.5 14")] %}
+  <nav class="menu" aria-label="Pilih halaman">
+    {% for name, label, icon in pages %}
+    <a href="{{ url_for(name) }}" {% if view == name %}class="here" aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ icon }}"/></svg>{{ label }}</a>
+    {% endfor %}
   </nav>
 
-  <main class="app">
-    {% block content %}{% endblock %}
-  </main>
+  {% if notice %}{{ ui.toast(notice.title, notice.text, notice.gain, true) }}{% else %}{{ ui.toast() }}{% endif %}
+
+  {% set up = level_up or {} %}
+  {% call ui.popup("level-up", "LEVEL UP", "small", level_up is not none and level_up is defined) %}
+  <div class="center">
+    <p class="lead"><span data-up="name">{{ up.name }}</span> naik level!</p>
+    <p class="big-number"><span data-up="from">{{ up.from }}</span> <i aria-hidden="true">›</i> <span data-up="to">{{ up.to }}</span></p>
+    <p data-up="source">{{ up.source }}</p>
+    <p class="gain" data-up="gain">{{ up.gain }}</p>
+    <button type="button" class="ok" data-close>Lanjut</button>
+  </div>
+  {% endcall %}
+  {% block popups %}{% endblock %}
 
   <script src="{{ url_for('static', filename='sfx.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

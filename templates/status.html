@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Status{% endblock %}
+
+{% block content %}
+{% call ui.window("STATUS", "h1") %}
+  <div class="columns">
+    <div class="art">
+      {% set tracks = [] %}
+      {% for name, r in (("Power", 252), ("Intelligence", 228), ("Willpower", 204)) %}{% set _ = tracks.append((r, stat_style[name].css, player.stats[name].progress() * 100)) %}{% endfor %}
+      {% call ui.ring("Level " ~ player.level ~ ", dikelilingi tiga cincin kemajuan atribut", tracks) %}
+      <g class="float race-{{ player.race.KEY }}"><g transform="translate(300 262) scale(.62) translate(-300 -290)"><g opacity=".55" filter="url(#bloom)">{{ ui.crystal_shape() }}</g>{{ ui.crystal_shape() }}</g></g>
+      <text class="ring-level" x="300" y="412">Level {{ player.level }}</text>
+      {% endcall %}
+    </div>
+    <dl class="info">
+      <div><dt>Nama</dt><dd>{{ player.name }}</dd></div>
+      <div><dt>Ras</dt><dd>{{ player.race.NAME }} ({{ player.race.RARITY }})</dd></div>
+      <div><dt>Gelar</dt><dd>{{ title.name }}</dd></div>
+      <div><dt>Coin</dt><dd>{{ player.gold|dots }}</dd></div>
+    </dl>
+  </div>
+
+  <div class="columns line">
+    <div class="art">
+      <svg class="radar" role="img" aria-label="Perbandingan level tiga atribut" viewBox="0 0 300 232">
+        <path class="radar-axis" d="M150 140L150 40M150 140L236.6 190M150 140L63.4 190"/>
+        {% for k in (25, 50, 75, 100) %}<path class="radar-web {{ 'edge' if k == 100 }}" d="M150 {{ 140 - k }}L{{ 150 + k * 0.866 }} {{ 140 + k / 2 }} {{ 150 - k * 0.866 }} {{ 140 + k / 2 }}Z"/>{% endfor %}
+        <path class="radar-fill" d="{{ radar }}"/>
+        <text x="150" y="26">Power {{ player.stats.Power.level }}</text>
+        <text x="222" y="216">Intelligence {{ player.stats.Intelligence.level }}</text>
+        <text x="72" y="216">Willpower {{ player.stats.Willpower.level }}</text>
+      </svg>
+    </div>
+    <div class="stats">
+      {% for name, stat in player.stats.items() %}
+      <div>
+        <div class="stat-head">{{ ui.gem(stat_style[name].css) }}<b>{{ name }}</b>{% if today[name] %}<em class="gain">(+{{ today[name] }} EXP)</em>{% endif %}<strong>{{ stat.level }}</strong></div>
+        {{ ui.bar(stat.progress() * 100, stat_style[name].css) }}
+        <small>{{ stat.xp }} / {{ stat.xp_needed() }} EXP</small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="wide-buttons">
+    <button type="button" data-open="gelar">Asal gelar</button>
+    <button type="button" data-open="riwayat">30 hari terakhir</button>
+  </div>
+{% endcall %}
+{% endblock %}
+
+{% block popups %}
+{% set d = title.details %}
+{% call ui.popup("gelar", "ASAL GELAR", "medium") %}
+  <div class="center">
+    <p class="serif">{{ title.name }}</p>
+    {% set next = ranks|selectattr(0, "gt", d.score)|first %}
+    <p class="muted">Skor {{ d.score }} dari 60{% if next %}, tinggal {{ next[0] - d.score }} poin lagi ke rank {{ next[1] }}{% else %}, ini rank tertinggi{% endif %}</p>
+  </div>
+  <div class="ladder">{% for limit, r in ranks %}<span {% if r == title.rank %}class="on"{% endif %}>{{ r }}<small>{{ limit }}+</small></span>{% endfor %}</div>
+  <div class="factor">
+    <p><b>Kebiasaan</b><strong>{{ d.habit_points }} poin</strong></p>
+    <p class="muted">{{ d.active_days }} dari {{ d.window }} hari aktif</p>
+    {{ ui.bar(d.habit_points * 100 / 30, "willpower") }}
+  </div>
+  <div class="factor">
+    <p><b>Atribut tertinggi</b><strong>{{ d.height_points }} poin</strong></p>
+    <p class="muted">{{ d.peak_name }} level {{ d.peak_level }}, dikali 3</p>
+    {{ ui.bar(d.height_points * 100 / 30, stat_style[d.peak_name].css) }}
+  </div>
+  <div class="factor">
+    <p><b>Kecondongan</b></p>
+    {% set top = d.counts|dictsort(by="value", reverse=true)|first %}
+    <p class="muted">{% if not d.total %}Belum ada quest yang tuntas, jadi perannya Pemula{% elif title.role == "Petualang" %}Questmu cukup seimbang, jadi perannya Petualang{% else %}Paling sering {{ stat_style[top[0]].activity }}, jadi perannya {{ title.role }}{% endif %}</p>
+    {% if d.total %}
+    <div class="split">{% for name, count in d.counts.items() if count %}<i class="{{ stat_style[name].css }}" style="flex-grow: {{ count }}"></i>{% endfor %}</div>
+    <div class="legend">{% for name in d.counts %}<span>{{ ui.gem(stat_style[name].css) }}{{ name }} {{ d.shares[name] }}%</span>{% endfor %}</div>
+    {% endif %}
+  </div>
+  <button type="button" class="ok" data-close>Tutup</button>
+{% endcall %}
+
+{% call ui.popup("riwayat", "30 HARI TERAKHIR", "medium") %}
+  <div class="days">
+    {% for day, count in days %}
+    {% set light = 0 if not count else (1 if count * 3 <= busiest else (2 if count * 3 <= busiest * 2 else 3)) %}
+    {% set text = day.strftime("%d/%m") ~ ": " ~ count ~ " aktivitas" %}
+    <span class="day-{{ light }}" role="img" title="{{ text }}" aria-label="{{ text }}">{{ day.day }}</span>
+    {% endfor %}
+  </div>
+  <p class="muted">Makin terang, makin banyak quest dan sesi fokus yang tuntas.</p>
+  <div class="numbers">
+    <p><b>{{ streak }}</b>hari beruntun</p>
+    <p><b>{{ d.total }}</b>aktivitas tuntas</p>
+    <p><b>{{ player.pomodoros }}</b>sesi fokus total</p>
+  </div>
+  <button type="button" class="ok" data-close>Tutup</button>
+{% endcall %}
+
+{% if welcome %}
+{% call ui.popup("selamat-datang", "SELAMAT DATANG", "small", true) %}
+  <div class="center">
+    <p class="lead">Selamat datang kembali di {{ world }},</p>
+    <p class="hail">{{ player.name }}</p>
+    <p class="muted">{{ player.race.greeting(player.name) }}<br>{% if quests_left %}{{ quests_left }} quest menunggumu.{% else %}Belum ada quest yang menunggu.{% endif %}</p>
+    <button type="button" class="hex" data-close><span>Buka Status</span></button>
+  </div>
+{% endcall %}
+{% endif %}
+{% endblock %}

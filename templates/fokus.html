@@ -1,104 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Fokus · Productivity Quest{% endblock %}
+{% block title %}Fokus{% endblock %}
+
+{% macro stepper(label, field, minutes, by) %}
+<div class="stepper">
+  <span>{{ label }}</span>
+  {% for sign, value, verb in (("−", -by, "Kurangi"), ("+", by, "Tambah")) %}
+  {% if value > 0 %}<b>{{ minutes }} menit</b>{% endif %}
+  <form method="post" action="{{ url_for('atur_fokus') }}"><input type="hidden" name="{{ field }}" value="{{ value }}"><input type="hidden" name="demo" value="{{ 1 if demo else 0 }}"><button aria-label="{{ verb }} waktu {{ label|lower }}">{{ sign }}</button></form>
+  {% endfor %}
+</div>
+{% endmacro %}
+
 {% block content %}
-<section class="window timer-board">
-  <div class="window-title"><span class="only-dark">MODE FOKUS</span><span class="only-light">Waktu fokus</span></div>
-  <div class="mode-tag" id="mode-tag">Fokus</div>
-  <div class="ring-wrap">
-    <svg viewBox="0 0 200 200" class="ring-svg">
-      <circle cx="100" cy="100" r="86" class="t-bg"/>
-      <circle cx="100" cy="100" r="86" class="t-fg" id="ring"/>
-    </svg>
-    <div class="ring-center">
-      <div class="time" id="time">00:00</div>
-      <div class="ring-icon">{{ player.race.ICON }}</div>
+{% call ui.window("FOKUS", "h1", "large") %}
+  <div class="columns" id="timer" data-focus="{{ player.focus_minutes }}" data-rest="{{ player.break_minutes }}" data-demo="{{ 1 if demo else 0 }}" data-api="{{ url_for('pomodoro_selesai') }}">
+    <div class="art center">
+      {% call ui.ring("Sisa waktu", [(230, "intelligence", 100)]) %}
+      <text class="ring-mode" id="mode" x="300" y="248">Fokus</text>
+      <text class="ring-time" id="time" x="300" y="328">00:00</text>
+      {% endcall %}
+      <p id="tip"></p>
+      <div class="buttons">
+        <button type="button" class="btn main" id="start">Mulai</button>
+        <button type="button" class="btn strong" id="reset">Ulang</button>
+        <button type="button" class="btn strong" id="skip">Lewati</button>
+      </div>
+    </div>
+    <div class="focus-side">
+      {{ stepper("Fokus", "focus", player.focus_minutes, 5) }}
+      {{ stepper("Istirahat", "rest", player.break_minutes, 1) }}
+      <div class="reward line">
+        {{ ui.task_icon("habit") }}
+        <div><b>Hadiah tiap sesi</b><em>+{{ reward_xp }} EXP Willpower, +{{ reward_gold }} coin</em><small><span id="count">{{ player.pomodoros }}</span> sesi sudah selesai</small></div>
+      </div>
+      {% if demo %}
+      <a class="link" href="{{ url_for('fokus') }}">Mode demo aktif (10 detik). Matikan</a>
+      {% else %}
+      <a class="link" href="{{ url_for('fokus', demo=1) }}">Nyalakan mode demo (10 detik)</a>
+      {% endif %}
     </div>
   </div>
-  <p class="tip" id="tip">Fokus dulu, HP-nya disimpan ya.</p>
-  <div class="btn-row">
-    <button class="btn primary" id="start">Mulai</button>
-    <button class="btn ghost" id="reset">Ulang</button>
-    <button class="btn ghost" id="skip">Lewati</button>
-  </div>
-</section>
-
-<section class="window">
-  <div class="window-title"><span class="only-dark">PENGATURAN</span><span class="only-light">Atur waktu</span></div>
-  {% set demo_value = '1' if demo else '0' %}
-  <div class="stepper">
-    <span>Fokus</span>
-    <form method="post" action="{{ url_for('atur_fokus') }}"><input type="hidden" name="focus" value="-5"><input type="hidden" name="demo" value="{{ demo_value }}"><button class="step" data-sfx="soft">−</button></form>
-    <b>{{ player.focus_minutes }} menit</b>
-    <form method="post" action="{{ url_for('atur_fokus') }}"><input type="hidden" name="focus" value="5"><input type="hidden" name="demo" value="{{ demo_value }}"><button class="step" data-sfx="soft">+</button></form>
-  </div>
-  <div class="stepper">
-    <span>Istirahat</span>
-    <form method="post" action="{{ url_for('atur_fokus') }}"><input type="hidden" name="rest" value="-1"><input type="hidden" name="demo" value="{{ demo_value }}"><button class="step" data-sfx="soft">−</button></form>
-    <b>{{ player.break_minutes }} menit</b>
-    <form method="post" action="{{ url_for('atur_fokus') }}"><input type="hidden" name="rest" value="1"><input type="hidden" name="demo" value="{{ demo_value }}"><button class="step" data-sfx="soft">+</button></form>
-  </div>
-  <p class="small-note">Sesi selesai: <b id="pomo-count">{{ player.pomodoros }}</b> · Hadiah per sesi fokus: +{{ reward_xp }} EXP Willpower, +{{ reward_gold }} coin</p>
-  {% if demo %}
-    <a class="btn primary small block" href="{{ url_for('fokus') }}">Mode demo: AKTIF (10 detik) · matikan</a>
-  {% else %}
-    <a class="btn ghost small block" href="{{ url_for('fokus', demo=1) }}">Mode demo: nonaktif · aktifkan untuk video</a>
-  {% endif %}
-</section>
+{% endcall %}
 {% endblock %}
 
-{% block scripts %}
-<script>
-  const cfg = {
-    focus: {{ player.focus_minutes }}, rest: {{ player.break_minutes }},
-    demo: {{ 'true' if demo else 'false' }}, api: "{{ url_for('pomodoro_selesai') }}"
-  };
-  const el = id => document.getElementById(id);
-  const ring = el("ring");
-  const CIRC = 2 * Math.PI * 86;
-  ring.style.strokeDasharray = CIRC;
-  let mode = "focus", total = 0, left = 0, timer = null;
-
-  const duration = m => cfg.demo ? (m === "focus" ? 10 : 5) : (m === "focus" ? cfg.focus : cfg.rest) * 60;
-  const fmt = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-  function draw() {
-    el("time").textContent = fmt(left);
-    ring.style.strokeDashoffset = CIRC * (left / total);
-    document.title = (timer ? "▶ " : "") + fmt(left) + " · " + (mode === "focus" ? "Fokus" : "Istirahat");
-  }
-  function setMode(m) {
-    mode = m; total = left = duration(m);
-    el("mode-tag").textContent = m === "focus" ? "Fokus" : "Istirahat";
-    el("mode-tag").classList.toggle("rest", m !== "focus");
-    ring.classList.toggle("rest", m !== "focus");
-    el("tip").textContent = m === "focus" ? "Fokus dulu, HP-nya disimpan ya." : "Istirahat sebentar, minum air dan regangkan badan.";
-    draw();
-  }
-  function stop() { clearInterval(timer); timer = null; el("start").textContent = "Mulai"; }
-  function start() {
-    if (timer) return;
-    timer = setInterval(tick, 1000);
-    el("start").textContent = "Jeda";
-    draw();
-  }
-  async function finishFocus() {
-    try {
-      const d = await (await fetch(cfg.api, { method: "POST" })).json();
-      showToast(d.message);
-      if (/LEVEL UP/.test(d.message) && window.SFX) SFX.levelUp(d.message);
-      el("pomo-count").textContent = d.pomodoros;
-    } catch (e) { showToast("Gagal menyimpan hadiah. Pastikan web.py masih berjalan."); }
-  }
-  function tick() {
-    left -= 1;
-    if (left > 0) { draw(); return; }
-    stop();
-    if (window.SFX) { SFX.play("reward"); setTimeout(() => SFX.play("reward"), 700); }
-    if (mode === "focus") { finishFocus(); setMode("rest"); start(); }
-    else { showToast("Istirahat selesai. Siap fokus lagi?"); setMode("focus"); }
-  }
-  el("start").onclick = () => (timer ? stop() : start());
-  el("reset").onclick = () => { stop(); setMode(mode); };
-  el("skip").onclick = () => { stop(); setMode(mode === "focus" ? "rest" : "focus"); };
-  setMode("focus");
-</script>
+{% block popups %}
+{% call ui.popup("sesi-selesai", "SESI SELESAI", "small") %}
+  <div class="center">
+    <p class="lead" id="done-text"></p>
+    <p class="gain" id="done-gain"></p>
+    <p id="done-level"></p>
+    <button type="button" class="ok" data-close id="take-break">Istirahat dulu</button>
+  </div>
+{% endcall %}
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='fokus.js') }}"></script>{% endblock %}

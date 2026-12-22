@@ -1,63 +1,52 @@
+{% import "_ui.html" as ui %}
 <!doctype html>
 <html lang="id">
 <head>
   {% include "_head.html" %}
-  <title>Gacha Ras · Productivity Quest</title>
+  <title>Tentukan rasmu · Productivity Quest</title>
 </head>
-<body class="race-body rarity-{{ player.race.RARITY|lower }}">
+<body class="dawn-sky">
   {% include "_scene.html" %}
-  <main class="race-wrap">
-    <section class="window race-intro">
-      <div class="window-title"><span class="only-dark">SYSTEM</span><span class="only-light">✿ Takdir ✿</span></div>
-      <p class="type-line t1"><span class="only-dark">[!] Player baru terdeteksi: <b>{{ player.name }}</b></span><span class="only-light">Selamat datang, <b>{{ player.name }}</b>.</span></p>
-      <p class="type-line t2">Pilih satu kartu untuk menentukan rasmu.</p>
-    </section>
-
-    <div class="race-cards" id="race-cards">
-      {% for i in range(3) %}
-      <button type="button" class="race-card" data-sfx="none" style="--i: {{ i }}">
-        <span class="rc-inner">
-          <span class="rc-back"><b>?</b></span>
-          <span class="rc-front">
-            <span class="rc-rarity">{{ player.race.RARITY }}</span>
-            <span class="rc-icon">{{ player.race.ICON }}</span>
-            <span class="rc-name">{{ player.race.NAME }}</span>
-          </span>
-        </span>
-      </button>
+  <main class="race">
+    <h1 class="serif">Tentukan rasmu</h1>
+    <p class="lead" id="ask">Pilih satu kartu.</p>
+    <div class="cards">
+      {% for n in (1, 2, 3) %}
+      <button type="button" class="card" aria-label="Buka kartu {{ n }}"><span><span>
+        <span class="card-back">{{ ui.compass("glow" ~ n) }}</span>
+        <span class="card-front" hidden>{{ ui.crystal(player.race.KEY) }}<b class="serif">{{ player.race.NAME }}</b><em>Rarity {{ player.race.RARITY }}</em></span>
+      </span></span></button>
       {% endfor %}
     </div>
 
-    <section class="window race-result" id="race-result">
-      <div class="window-title"><span class="only-dark">RAS DITETAPKAN</span><span class="only-light">Rasmu</span></div>
-      <h2><span class="chip rarity-{{ player.race.RARITY|lower }}">{{ player.race.RARITY }}</span> {{ player.race.ICON }} {{ player.race.NAME }}</h2>
-      <p>{{ player.race.description() }}</p>
-      <p class="small-note">Peluang mendapatkan ras ini: {{ '%.1f'|format(player.race.chance()) }}% · Ras hanya untuk seru-seruan dan tidak memengaruhi statistik.</p>
-      <a class="btn primary big block" href="{{ url_for('home') }}" data-sfx="open">Mulai Petualangan</a>
-      <details class="race-list">
-        <summary>Lihat semua ras</summary>
-        <ul>
-          {% for r in races %}<li><span>{{ r.ICON }} {{ r.NAME }}</span><b class="chip rarity-{{ r.RARITY|lower }}">{{ r.RARITY }}</b><em>{{ '%.1f'|format(r.chance()) }}%</em></li>{% endfor %}
-        </ul>
-      </details>
-    </section>
+    <div id="odds">
+      <p class="odds">{% for r in races %}<span><b>{{ r.NAME }}</b> {{ r.chance()|round|int }}%</span>{% endfor %}</p>
+      <p>Ras cuma untuk seru-seruan dan tidak memengaruhi statistik.</p>
+    </div>
+
+    <div id="result" role="status" hidden>
+      {% call ui.window("RAS DITENTUKAN", "h2", "medium") %}
+      <div class="center">
+        <p class="lead"><b>Kamu terlahir sebagai {{ player.race.NAME }}</b></p>
+        <p class="muted">{{ player.race.description() }} Peluang mendapatkannya {{ player.race.chance()|round|int }}%.</p>
+        <a class="hex" href="{{ url_for('status') }}"><span>Mulai</span></a>
+      </div>
+      {% endcall %}
+    </div>
   </main>
+  <div class="sound-corner">{% include "_sound.html" %}</div>
+
+  {% call ui.popup("selamat-datang", "SELAMAT DATANG", "small", true) %}
+  <div class="center">
+    <p class="lead">Selamat datang di {{ world }},</p>
+    <p class="hail">{{ player.name }}</p>
+    <p class="muted">Kamu sekarang resmi menjadi Player.<br>Tentukan rasmu untuk memulai.</p>
+    <button type="button" class="hex" data-close><span>Pilih ras</span></button>
+  </div>
+  {% endcall %}
 
   <script src="{{ url_for('static', filename='sfx.js') }}"></script>
-  <script>
-    const cards = document.querySelectorAll(".race-card");
-    let picked = false;
-    cards.forEach(card => card.addEventListener("click", () => {
-      if (picked) return;
-      picked = true;
-      document.body.classList.add("picked");
-      card.classList.add("chosen");
-      cards.forEach(c => c !== card && c.classList.add("gone"));
-      if (window.SFX) SFX.play("gacha");
-      const rare = ["ssr", "ur"].some(r => document.body.classList.contains("rarity-" + r));
-      setTimeout(() => { card.classList.add("flip"); if (window.SFX) SFX.play(rare ? "levelup" : "reward"); }, 900);
-      setTimeout(() => document.getElementById("race-result").classList.add("show"), 1900);
-    }));
-  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='race.js') }}"></script>
 </body>
 </html>
