@@ -25,6 +25,9 @@ SECRET_KEY = "ganti-dengan-kalimat-rahasia-productivity-quest-2026"
 # True  -> aplikasi bisa dibuka dari HP/laptop lain yang terhubung ke WiFi yang sama.
 SHARE_ON_WIFI = True
 
+# True  -> cookie login hanya dikirim lewat HTTPS. Nyalakan di server, jangan di laptop (http biasa).
+HTTPS_ONLY = False
+
 # ---------------------------------------------------------------------
 # Pengaturan rahasia untuk server (password database, SECRET_KEY) ditaruh di
 # file config_local.py. File itu TIDAK ikut ke GitHub (lihat .gitignore).

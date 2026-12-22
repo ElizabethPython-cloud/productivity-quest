@@ -13,8 +13,9 @@ import os
 import threading
 import webbrowser
 from datetime import date, timedelta
+from urllib.parse import urlsplit
 
-from flask import Flask, render_template, request, redirect, url_for, jsonify, session, g
+from flask import Flask, render_template, request, redirect, url_for, jsonify, session, g, abort
 
 import config
 from auth import AuthService
@@ -34,6 +35,11 @@ TASK_INFO = {kind: {"label": cls("").label(), "xp": cls.DEFAULT_XP, "stat": cls(
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
 app.permanent_session_lifetime = timedelta(days=30)      # dipakai kalau "Ingat aku" dicentang
+app.config.update(
+    SESSION_COOKIE_SAMESITE="Lax",                       # cookie tidak ikut pada kiriman dari situs lain
+    SESSION_COOKIE_SECURE=config.HTTPS_ONLY,
+    MAX_CONTENT_LENGTH=16 * 1024,                        # isian form tidak pernah sebesar ini
+)
 
 db = open_database(BASE_DIR)
 auth = AuthService(db)
@@ -88,6 +94,24 @@ PUBLIC_PAGES = ("masuk", "daftar", "cek_username", "static")
 
 
 @app.before_request
+def reject_other_sites():
+    """Tolak kiriman form yang berasal dari situs lain (CSRF)."""
+    origin = request.headers.get("Origin")
+    if request.method == "POST" and origin and urlsplit(origin).netloc != request.host:
+        abort(403)
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"         # halaman tidak bisa ditempel di situs lain
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+    if config.HTTPS_ONLY:
+        response.headers["Strict-Transport-Security"] = "max-age=2592000"
+    return response
+
+
+@app.before_request
 def load_player():
     g.player = None
     if request.endpoint in PUBLIC_PAGES:
@@ -121,7 +145,8 @@ def login_page(mode, error="", username=""):
 @app.route("/masuk", methods=["GET", "POST"])
 def masuk():
     if request.method == "POST":
-        user, message = auth.login(request.form.get("username"), request.form.get("password"))
+        user, message = auth.login(request.form.get("username"), request.form.get("password"),
+                                   request.remote_addr)
         if user:
             session.clear()
             session.permanent = request.form.get("remember") == "1"
@@ -137,7 +162,7 @@ def masuk():
 def daftar():
     if request.method == "POST":
         user, message = auth.register(request.form.get("username"), request.form.get("password"),
-                                      request.form.get("password2"))
+                                      request.form.get("password2"), request.remote_addr)
         if user:
             session.clear()
             session.update(user_id=user.id, username=user.username, reveal_race=True)
@@ -245,8 +270,8 @@ def fokus():
 @app.post("/fokus/atur")
 def atur_fokus():
     p = g.player
-    p.set_timer(p.focus_minutes + int(request.form.get("focus", 0)),
-                p.break_minutes + int(request.form.get("rest", 0)))
+    p.set_timer(p.focus_minutes + request.form.get("focus", 0, type=int),
+                p.break_minutes + request.form.get("rest", 0, type=int))
     save()
     return redirect(url_for("fokus", demo=1) if request.form.get("demo") == "1" else url_for("fokus"))
 
