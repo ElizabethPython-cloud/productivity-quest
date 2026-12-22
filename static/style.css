@@ -9,9 +9,11 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: #070d2e; }
+html { background: #070d2e; overflow-x: hidden; }
+/* selama ada jendela di depan, halaman di belakangnya tidak bisa digulir */
+html.closed, html:has(.veil:not([hidden]), .intro:not([hidden])) { overflow: hidden; padding-right: var(--bar, 0px); }
 body {
-  margin: 0; min-height: 100vh; position: relative; overflow-x: hidden;
+  margin: 0; min-height: 100vh; position: relative;
   background: linear-gradient(#050a26, #0a1038 45%, #151f60 80%, #2c3b8c);
   color: var(--ink); font: 17px/1.4 "Saira", "Segoe UI", sans-serif;
 }
@@ -76,7 +78,7 @@ small { font-size: 15px; color: var(--muted); }
 .rail.top { top: 0; } .rail.bottom { bottom: 0; transform: scaleY(-1); }
 .rail i { position: absolute; left: 0; right: 0; top: 5px; height: 3px; background: linear-gradient(90deg, rgba(185, 205, 255, 0), #b9cdff 14%, #fff 50%, #b9cdff 86%, rgba(185, 205, 255, 0)); box-shadow: 0 0 14px rgba(200, 216, 255, .8); }
 .rail svg { position: absolute; left: 50%; top: -10px; width: 34px; height: 34px; margin-left: -17px; overflow: visible; fill: #fff; }
-.veil { position: fixed; inset: 0; z-index: 20; overflow: auto; background: rgba(2, 4, 20, .78); animation: show .25s both; }
+.veil { position: fixed; inset: 0; z-index: 20; overflow: auto; overscroll-behavior: contain; background: rgba(2, 4, 20, .78); animation: show .25s both; }
 .veil-in { min-height: 100%; display: grid; align-items: center; padding: 28px 26px; }
 .line { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }
 .big-number { margin: 8px 0; font-size: 60px; font-weight: 700; line-height: 1.1; text-shadow: 0 0 18px #b9cdff; }
@@ -194,9 +196,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 #done-level:empty { display: none; }
 
 /* ---------- masuk / daftar ---------- */
-.compass { display: block; width: 172px; margin: 0 auto; overflow: visible; }
-.login { position: relative; max-width: 660px; margin: 0 auto; padding: 34px 18px 60px; }
-.world { margin: -8px 0 30px; text-align: center; font: 600 clamp(42px, 10vw, 74px)/1.15 var(--serif); letter-spacing: 3px; text-shadow: 0 0 22px rgba(150, 170, 255, .9); overflow-wrap: anywhere; }
+.compass { display: block; width: 132px; margin: 0 auto; overflow: visible; }
+.login { position: relative; max-width: 660px; margin: 0 auto; padding: 18px 18px 28px; }
+.world { margin: -8px 0 20px; text-align: center; font: 600 clamp(42px, 10vw, 74px)/1.15 var(--serif); letter-spacing: 3px; text-shadow: 0 0 22px rgba(150, 170, 255, .9); overflow-wrap: anywhere; }
 .panel { --cut: polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px), 0 28px); padding: 1px; background: #8b9bf0; clip-path: var(--cut); }
 .panel > div { padding: 30px clamp(20px, 7vw, 60px) 38px; background: linear-gradient(#141d58, #2a3895); clip-path: var(--cut); }
 .panel form { display: flex; flex-direction: column; gap: 14px; }
@@ -213,7 +215,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .alert { margin-bottom: 14px; color: #ffd0c4; font-weight: 600; text-align: center; }
 .hint { margin-top: -6px; font-size: 15px; color: var(--muted); }
 .hint.good { color: var(--gain); } .hint.bad { color: #ffd0c4; }
-.replay { display: block; margin: 34px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); background: #101a56; }
+.replay { display: block; margin: 20px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); background: #101a56; }
 .gate, .intro { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 0 26px 60px; overflow: hidden; }
 .gate { background: linear-gradient(rgba(3, 6, 27, .96), rgba(12, 21, 71, .93) 55%, rgba(38, 52, 140, .9)); }
 .intro { background: linear-gradient(#03061b, #0c1547 55%, #26348c); animation: leave .9s 3.9s ease-in both; }
@@ -257,6 +259,15 @@ html:not(.closed) .gate { display: none; }
   .task-icon { width: 36px; height: 36px; }
   .days span { font-size: 13px; }
   .numbers { font-size: 15px; gap: 10px; }
+}
+
+/* ---------- laptop: semua isi diperkecil, cukup ubah angka ini ---------- */
+@media (min-width: 700px) {
+  .topbar, .app, .login, .race, .menu, .toast-place, .veil-in, .gate .window, .dive { zoom: .8; }
+}
+@media (min-width: 700px) and (max-height: 680px) {
+  .login { padding-top: 8px; }
+  .login .compass { width: 84px; }
 }
 
 /* ---------- animasi ---------- */

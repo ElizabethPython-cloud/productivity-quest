@@ -10,6 +10,8 @@
   function openWindow(id) {
     before = document.activeElement;
     $("toast")?.setAttribute("hidden", "");
+    const root = document.documentElement;            // ganti lebar scrollbar supaya halaman tidak bergeser
+    root.style.setProperty("--bar", innerWidth - root.clientWidth + "px");
     $(id).hidden = false;
     $(id).querySelector("button, a")?.focus({ preventScroll: true });
     SFX.play("open");

@@ -55,6 +55,15 @@ def dots(number):
 app.add_template_filter(dots, "dots")
 
 
+@app.url_defaults
+def add_file_version(endpoint, values):
+    """Tambahkan ?v=waktu-ubah pada CSS dan JS supaya browser langsung memuat versi terbaru."""
+    if endpoint == "static" and "filename" in values:
+        path = os.path.join(app.static_folder, values["filename"])
+        if os.path.exists(path):
+            values["v"] = int(os.path.getmtime(path))
+
+
 def say(title, text, gain=""):
     """Siapkan notifikasi System untuk halaman berikutnya."""
     session["notice"] = {"title": title, "text": text, "gain": gain}
